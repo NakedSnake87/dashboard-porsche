@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Porsche Sales Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--black:#060606;--dark:#0f0f0f;--s1:#161616;--s2:#1c1c1c;--border:#252525;--gold:#c8a84b;--red:#c0392b;--text:#ede9e3;--muted:#777;--faint:#333}
+body{background:var(--black);color:var(--text);font-family:'Barlow',sans-serif;font-size:14px}
+
+/* HERO */
+.hero{position:relative;height:460px;overflow:hidden;background:#000}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease;background-size:cover;background-position:center 35%}
+.slide.on{opacity:1}
+.slide::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.35) 50%,rgba(0,0,0,.6) 100%)}
+.hero-grid{position:absolute;inset:0;z-index:1;background-image:linear-gradient(rgba(200,168,75,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(200,168,75,.025) 1px,transparent 1px);background-size:60px 60px;pointer-events:none}
+.topbar{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:18px 36px}
+.wappen{display:flex;align-items:center;gap:14px}
+.wappen-svg{width:44px;height:50px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.8))}
+.wappen-text{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:7px;color:#fff;text-transform:uppercase}
+.hero-badge{display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.5);border:1px solid rgba(200,168,75,.35);padding:6px 14px;border-radius:2px;font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
+.badge-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:bl 2s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.15}}
+.model-info{position:absolute;bottom:0;left:0;right:0;z-index:20;padding:0 36px 28px}
+.model-eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:5px;color:rgba(200,168,75,.75);text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.model-eyebrow::before{content:'';width:20px;height:1px;background:var(--gold);opacity:.6}
+.model-name{font-family:'Barlow Condensed',sans-serif;font-size:clamp(2.4rem,5vw,4rem);font-weight:700;color:#fff;line-height:.9;letter-spacing:-1px;text-shadow:0 2px 20px rgba(0,0,0,.6);transition:opacity .35s}
+.model-desc{font-size:12px;color:rgba(255,255,255,.45);margin-top:8px;font-weight:300}
+.slide-dots{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:7px}
+.sdot{width:22px;height:2px;background:rgba(255,255,255,.2);border-radius:1px;cursor:pointer;transition:all .3s}
+.sdot.on{background:var(--gold);width:36px}
+.hero-line{height:1px;background:linear-gradient(90deg,transparent 0%,var(--gold) 30%,var(--gold) 70%,transparent 100%);opacity:.25}
+
+/* FILTERS */
+.filters{background:var(--s1);border-bottom:1px solid var(--border);padding:14px 36px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.fg{flex:1;min-width:140px}
+.fg label{display:block;font-family:'Barlow Condensed',sans-serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+select{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:2px;color:var(--text);font-family:'Barlow',sans-serif;font-size:12px;padding:8px 30px 8px 10px;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%23666' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;transition:border-color .2s}
+select:focus,select:hover{border-color:var(--gold);outline:none}
+.btn-clear{background:var(--red);color:#fff;border:none;border-radius:2px;padding:8px 20px;font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:opacity .2s;flex-shrink:0;align-self:flex-end}
+.btn-clear:hover{opacity:.85}
+.rbar{background:var(--s2);border-bottom:1px solid var(--border);padding:5px 36px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.rn{font-family:'Barlow Condensed',sans-serif;font-size:14px;color:var(--gold)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+.kpi{padding:18px 28px;border-right:1px solid var(--border);transition:background .2s;cursor:default}
+.kpi:last-child{border-right:none}
+.kpi:hover{background:var(--s1)}
+.kpi-tag{font-family:'Barlow Condensed',sans-serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.kpi-val{font-family:'Barlow Condensed',sans-serif;font-size:2rem;font-weight:700;color:var(--text);line-height:1}
+.kpi-val.g{color:var(--gold)}
+.kpi-sub{font-size:10px;color:var(--faint);margin-top:3px}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border)}
+.panel{background:var(--dark);padding:22px 24px}
+.ptag{font-family:'Barlow Condensed',sans-serif;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--red);margin-bottom:3px}
+.ptitle{font-family:'Barlow Condensed',sans-serif;font-size:1.25rem;font-weight:600;color:var(--text);line-height:1.1;margin-bottom:3px}
+.pdesc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:14px}
+.cw{position:relative}
+.dt{width:100%;border-collapse:collapse;font-size:11px}
+.dt th{font-family:'Barlow Condensed',sans-serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:0 0 8px;border-bottom:1px solid var(--border);text-align:left}
+.dt td{padding:8px 0;border-bottom:1px solid rgba(37,37,37,.7);vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}
+.rk{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--faint);width:26px}
+.mbar-bg{height:2px;background:var(--border);border-radius:1px;margin-top:3px}
+.mbar-f{height:2px;border-radius:1px}
+.ics{display:flex;flex-direction:column;gap:9px}
+.ic{background:var(--s1);border-left:2px solid var(--red);padding:10px 13px;border-radius:0 2px 2px 0}
+.ic.g{border-left-color:var(--gold)}
+.ic-t{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.ic-b{font-size:11px;color:var(--muted);line-height:1.5}
+.ic-b b{color:var(--gold)}
+.pl{display:flex;flex-direction:column;gap:7px}
+.pi{display:grid;grid-template-columns:115px 1fr 26px;align-items:center;gap:8px}
+.pi-l{font-size:11px;color:var(--muted)}
+.pi-bg{height:4px;background:var(--border);border-radius:2px}
+.pi-f{height:4px;border-radius:2px;background:var(--gold);transition:width .5s}
+.pi-v{font-family:'Barlow Condensed',sans-serif;font-size:12px;color:var(--text);text-align:right}
+footer{padding:14px 36px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:10px;color:var(--faint)}
+footer span{color:var(--gold)}
+
+@media(max-width:800px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.topbar,.filters,.rbar,.model-info{padding-left:18px;padding-right:18px}.hero{height:360px}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="slide on" id="s0" style="background-image:url('https://a.storyblok.com/f/338913/1280x1024/b7f3c2d593/911-desktop_5-4.jpg/m/filters:format(webp):quality(80)')"></div>
+  <div class="slide" id="s1" style="background-image:url('https://a.storyblok.com/f/338913/1280x1024/7c9b828a7a/denver-range-fallback-desktop-var2.jpg/m/filters:format(webp):quality(80)')"></div>
+  <div class="slide" id="s2" style="background-image:url('https://a.storyblok.com/f/338913/1280x1024/e178b7a186/taycan-desktop_5-4.jpg/m/filters:format(webp):quality(80)')"></div>
+  <div class="slide" id="s3" style="background-image:url('https://a.storyblok.com/f/338913/1280x1024/f8ad827507/718-desktop_5-4.jpg/m/filters:format(webp):quality(80)')"></div>
+  <div class="slide" id="s4" style="background-image:url('https://a.storyblok.com/f/338913/1280x1024/c06fa1b962/panamera-desktop_5-4.jpg/m/filters:format(webp):quality(80)')"></div>
+  <div class="slide" id="s5" style="background-image:url('https://a.storyblok.com/f/338913/1280x1024/3debd00362/macan-desktop_5-4.jpg/m/filters:format(webp):quality(80)')"></div>
+
+  <div class="topbar">
+    <div class="wappen">
+      <svg class="wappen-svg" viewBox="0 0 110 124" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55 3 L107 22 L107 72 Q107 104 55 121 Q3 104 3 72 L3 22 Z" fill="#111" stroke="#c8a84b" stroke-width="2.5"/>
+        <line x1="3" y1="62" x2="107" y2="62" stroke="#c8a84b" stroke-width="2"/>
+        <line x1="55" y1="3" x2="55" y2="121" stroke="#c8a84b" stroke-width="2"/>
+        <text x="55" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="#c8a84b" font-family="Arial,sans-serif" letter-spacing="2">PORSCHE</text>
+        <g transform="translate(62,8)">
+          <path d="M20 50 L20 36 C19 33 19 27 21 23 C22.5 19 25 18 27 20 C30 17 33 18 33.5 22 C34.5 26 33 31 32 34 L34 38 C31 36 29 35 29 35 L29 50 Z" fill="#c8a84b"/>
+          <path d="M20 36 C17 34 15 30 14 26 C15 24 17.5 25 19 27 C19.5 30 20 33 20 36 Z" fill="#c8a84b"/>
+          <path d="M33 34 C36 32 38 28 38.5 24 C37.5 23 35.5 24 35 26 C34.5 29 33.5 31 33 34 Z" fill="#c8a84b"/>
+        </g>
+        <clipPath id="bl"><path d="M3 62 L55 62 L55 121 Q3 104 3 72 Z"/></clipPath>
+        <g clip-path="url(#bl)">
+          <rect x="3" y="62" width="52" height="15" fill="#c0392b"/>
+          <rect x="3" y="77" width="52" height="15" fill="#111"/>
+          <rect x="3" y="92" width="52" height="15" fill="#c0392b"/>
+          <rect x="3" y="107" width="52" height="16" fill="#111"/>
+        </g>
+        <clipPath id="br"><path d="M55 62 L107 62 L107 72 Q107 104 55 121 Z"/></clipPath>
+        <g clip-path="url(#br)">
+          <rect x="55" y="62" width="52" height="15" fill="#c8a84b"/>
+          <rect x="55" y="77" width="52" height="15" fill="#111"/>
+          <rect x="55" y="92" width="52" height="15" fill="#c8a84b"/>
+          <rect x="55" y="107" width="52" height="16" fill="#111"/>
+        </g>
+      </svg>
+      <span class="wappen-text">Porsche</span>
+    </div>
+    <div class="hero-badge"><div class="badge-dot"></div>Sales Intelligence · IA</div>
+  </div>
+
+  <div class="model-info">
+    <div class="model-eyebrow">Portfólio oficial</div>
+    <div class="model-name" id="mname">911</div>
+    <div class="model-desc" id="mdesc">Icônico esportivo com motor traseiro · Gasolina</div>
+  </div>
+
+  <div class="slide-dots" id="slideDots"></div>
+</section>
+<div class="hero-line"></div>
+
+<div class="filters">
+  <div class="fg"><label>Modelo</label><select id="fModel" onchange="update()"><option value="">Todos</option></select></div>
+  <div class="fg"><label>Model Year</label><select id="fYear" onchange="update()"><option value="">Todos</option></select></div>
+  <div class="fg"><label>City</label><select id="fCity" onchange="update()"><option value="">Todos</option></select></div>
+  <div class="fg"><label>Pay Method</label><select id="fPay" onchange="update()"><option value="">Todos</option></select></div>
+  <button class="btn-clear" onclick="clearF()">Limpar filtros</button>
+</div>
+<div class="rbar"><span>Registros:</span><span class="rn" id="rn">100</span><span>de 100</span></div>
+
+<div class="kpis">
+  <div class="kpi"><div class="kpi-tag">Vendas Filtradas</div><div class="kpi-val g" id="k1">100</div><div class="kpi-sub" id="k1s">registros no recorte</div></div>
+  <div class="kpi"><div class="kpi-tag">Receita Total</div><div class="kpi-val" id="k2">$12,8M</div><div class="kpi-sub" id="k2s">Ticket médio $128.278</div></div>
+  <div class="kpi"><div class="kpi-tag">Modelo Líder</div><div class="kpi-val" id="k3">—</div><div class="kpi-sub" id="k3s">—</div></div>
+  <div class="kpi"><div class="kpi-tag">Ano Dominante</div><div class="kpi-val" id="k4">—</div><div class="kpi-sub" id="k4s">—</div></div>
+</div>
+
+<div class="grid">
+  <div class="panel"><div class="ptag">Pergunta 1</div><div class="ptitle">Principais modelos vendidos</div><div class="pdesc">Filtre por cidade para revelar o mix local.</div><div class="cw" style="height:240px"><canvas id="cM" role="img" aria-label="Modelos"></canvas></div></div>
+  <div class="panel"><div class="ptag">Pergunta 2</div><div class="ptitle">Ano de modelo com maior saída</div><div class="pdesc">Distribuição por Model Year no recorte.</div><div class="cw" style="height:240px"><canvas id="cY" role="img" aria-label="Ano"></canvas></div></div>
+  <div class="panel"><div class="ptag">Pergunta 3</div><div class="ptitle">Vendas por State</div><div class="pdesc">Volume e receita por estado.</div><div class="cw" style="height:260px"><canvas id="cS" role="img" aria-label="Estado"></canvas></div></div>
+  <div class="panel"><div class="ptag">Pergunta 4</div><div class="ptitle">Preferência de pagamento</div><div class="pdesc">Métodos mais usados no recorte.</div><div class="pl" id="payL" style="margin-top:4px"></div></div>
+  <div class="panel"><div class="ptag">Pergunta 5</div><div class="ptitle">Receita por modelo</div><div class="pdesc">Top 8 por receita total e ticket médio.</div><table class="dt"><thead><tr><th>#</th><th>Modelo</th><th>Un.</th><th>Receita</th><th>Avg</th></tr></thead><tbody id="modTb"></tbody></table></div>
+  <div class="panel"><div class="ptag">Pergunta 6</div><div class="ptitle">Leitura executiva</div><div class="pdesc">Insights do agente de IA.</div><div class="ics" id="ics"></div></div>
+</div>
+
+<footer><span style="color:var(--faint)">© 2026 Porsche Sales Intelligence · DIO Project</span><span>Powered by <span>Claude AI</span></span></footer>
+
+<script>
+const SLIDES=[{name:'911',desc:'Icônico esportivo com motor traseiro · Gasolina'},{name:'Cayenne',desc:'SUV versátil até 5 lugares · Elétrico / Híbrido / Gasolina'},{name:'Taycan',desc:'Elétrico esportivo de 4 portas · 4/5 lugares'},{name:'718',desc:'Esportivo 2 lugares com motor central · Gasolina'},{name:'Panamera',desc:'Sedan de luxo de alto conforto · Híbrido'},{name:'Macan',desc:'SUV compacto desportivo · Elétrico / Gasolina'}];
+let cur=0,hTmr;
+const dotsEl=document.getElementById('slideDots');
+SLIDES.forEach((_,i)=>{const d=document.createElement('div');d.className='sdot'+(i===0?' on':'');d.onclick=()=>{clearInterval(hTmr);goSlide(i);hTmr=setInterval(nextSlide,4500);};dotsEl.appendChild(d);});
+function goSlide(n){document.getElementById('s'+cur).classList.remove('on');dotsEl.children[cur].classList.remove('on');cur=n;document.getElementById('s'+cur).classList.add('on');dotsEl.children[cur].classList.add('on');const nm=document.getElementById('mname');nm.style.opacity='0';setTimeout(()=>{nm.textContent=SLIDES[cur].name;document.getElementById('mdesc').textContent=SLIDES[cur].desc;nm.style.transition='opacity .4s';nm.style.opacity='1';},200);}
+function nextSlide(){goSlide((cur+1)%SLIDES.length);}
+hTmr=setInterval(nextSlide,4500);
+
+const DATA=[{model:'718 Cayman',year:2022,price:79500,pay:'Credit Card',city:'Boston',state:'MA'},{model:'911 Turbo S',year:2024,price:235000,pay:'Wire Transfer',city:'Seattle',state:'WA'},{model:'Cayenne Coupe',year:2023,price:112750,pay:'Financing',city:'Austin',state:'TX'},{model:'Macan S',year:2021,price:68900,pay:'Cash',city:'Denver',state:'CO'},{model:'Taycan 4S',year:2024,price:121000,pay:'Bank Transfer',city:'Los Angeles',state:'CA'},{model:'Panamera 4',year:2023,price:104500,pay:'Credit Card',city:'Miami',state:'FL'},{model:'911 Carrera S',year:2020,price:96300,pay:'Lease',city:'New York',state:'NY'},{model:'Cayenne E-Hybrid',year:2022,price:89750,pay:'Wire Transfer',city:'San Diego',state:'CA'},{model:'718 Boxster',year:2021,price:73500,pay:'Debit Card',city:'Chicago',state:'IL'},{model:'Macan GTS',year:2024,price:95000,pay:'Financing',city:'Phoenix',state:'AZ'},{model:'Taycan Turbo',year:2023,price:153200,pay:'ACH Payment',city:'Dallas',state:'TX'},{model:'911 GT3',year:2024,price:241000,pay:'Wire Transfer',city:'Las Vegas',state:'NV'},{model:'Panamera Turbo S',year:2022,price:132000,pay:'Cash',city:'San Jose',state:'CA'},{model:'Cayenne Turbo GT',year:2024,price:188000,pay:'Crypto Payment',city:'Houston',state:'TX'},{model:'911 Carrera Cabriolet',year:2023,price:127800,pay:'Credit Card',city:'Atlanta',state:'GA'},{model:'Macan',year:2021,price:58900,pay:'Bank Transfer',city:'Orlando',state:'FL'},{model:'718 Spyder RS',year:2024,price:164000,pay:'Financing',city:'Portland',state:'OR'},{model:'Taycan Cross Turismo',year:2023,price:118500,pay:'Wire Transfer',city:'Charlotte',state:'NC'},{model:'Cayenne S',year:2022,price:91300,pay:'Credit Card',city:'Nashville',state:'TN'},{model:'911 Targa 4S',year:2024,price:158750,pay:'Lease',city:'Minneapolis',state:'MN'},{model:'Panamera',year:2020,price:72000,pay:'Bank Transfer',city:'Philadelphia',state:'PA'},{model:'Macan Electric',year:2025,price:86500,pay:'Wire Transfer',city:'San Antonio',state:'TX'},{model:'911 Dakar',year:2024,price:270000,pay:'Cash',city:'Salt Lake City',state:'UT'},{model:'Taycan GTS',year:2023,price:139000,pay:'Financing',city:'Raleigh',state:'NC'},{model:'Cayenne',year:2021,price:76800,pay:'Credit Card',city:'Detroit',state:'MI'},{model:'718 Cayman GT4 RS',year:2024,price:173600,pay:'Wire Transfer',city:'Columbus',state:'OH'},{model:'911 Carrera GTS',year:2022,price:119900,pay:'Cash',city:'Indianapolis',state:'IN'},{model:'Panamera 4 E-Hybrid',year:2023,price:109250,pay:'Lease',city:'Fort Worth',state:'TX'},{model:'Macan T',year:2022,price:82000,pay:'Wire Transfer',city:'Jacksonville',state:'FL'},{model:'Taycan Turbo S',year:2025,price:214000,pay:'Crypto Payment',city:'San Diego',state:'CA'},{model:'911 Carrera',year:2024,price:124500,pay:'Credit Card',city:'Tampa',state:'FL'},{model:'Cayenne S',year:2023,price:98200,pay:'Bank Transfer',city:'Sacramento',state:'CA'},{model:'Macan',year:2022,price:67500,pay:'Financing',city:'Cleveland',state:'OH'},{model:'Taycan',year:2025,price:116900,pay:'Wire Transfer',city:'Milwaukee',state:'WI'},{model:'Panamera 4S',year:2024,price:112000,pay:'Cash',city:'Kansas City',state:'MO'},{model:'718 Boxster',year:2021,price:74000,pay:'Debit Card',city:'Omaha',state:'NE'},{model:'911 Turbo',year:2024,price:198300,pay:'Wire Transfer',city:'Albuquerque',state:'NM'},{model:'Cayenne Coupe',year:2023,price:103750,pay:'Wire Transfer',city:'Tucson',state:'AZ'},{model:'Macan GTS',year:2024,price:93600,pay:'Financing',city:'Fresno',state:'CA'},{model:'Taycan 4S',year:2025,price:129000,pay:'ACH Payment',city:'Virginia Beach',state:'VA'},{model:'Panamera Turbo',year:2022,price:136000,pay:'Credit Card',city:'Colorado Springs',state:'CO'},{model:'911 GT3 RS',year:2024,price:286500,pay:'Wire Transfer',city:'Arlington',state:'TX'},{model:'Cayenne E-Hybrid',year:2023,price:92800,pay:'Lease',city:'Bakersfield',state:'CA'},{model:'Macan T',year:2022,price:72400,pay:'Cash',city:'Mesa',state:'AZ'},{model:'Taycan Turbo',year:2025,price:158500,pay:'Crypto Payment',city:'Atlanta',state:'GA'},{model:'718 Cayman',year:2021,price:69900,pay:'Bank Transfer',city:'Long Beach',state:'CA'},{model:'911 Targa 4',year:2024,price:141250,pay:'Financing',city:'Oakland',state:'CA'},{model:'Panamera',year:2020,price:71500,pay:'Wire Transfer',city:'Tulsa',state:'OK'},{model:'Cayenne Turbo',year:2023,price:146800,pay:'Credit Card',city:'Wichita',state:'KS'},{model:'Macan Electric',year:2025,price:89700,pay:'Lease',city:'New Orleans',state:'LA'},{model:'911 Carrera S',year:2022,price:104600,pay:'Bank Transfer',city:'Honolulu',state:'HI'},{model:'Taycan GTS',year:2024,price:142000,pay:'Wire Transfer',city:'Anaheim',state:'CA'},{model:'Cayenne',year:2021,price:78400,pay:'Cash',city:'Henderson',state:'NV'},{model:'718 Spyder RS',year:2025,price:169000,pay:'Financing',city:'Lexington',state:'KY'},{model:'911 Dakar',year:2024,price:268900,pay:'Credit Card',city:'Riverside',state:'CA'},{model:'Panamera 4',year:2023,price:101300,pay:'Wire Transfer',city:'Corpus Christi',state:'TX'},{model:'Macan S',year:2021,price:66750,pay:'Cash',city:'St. Louis',state:'MO'},{model:'Taycan Cross Turismo',year:2024,price:127900,pay:'Lease',city:'Pittsburgh',state:'PA'},{model:'Cayenne Turbo GT',year:2025,price:200000,pay:'Wire Transfer',city:'Cincinnati',state:'OH'},{model:'911 Carrera Cabriolet',year:2023,price:132000,pay:'Crypto Payment',city:'Anchorage',state:'AK'},{model:'718 Cayman GT4 RS',year:2024,price:176400,pay:'Credit Card',city:'Plano',state:'TX'},{model:'Panamera 4 E-Hybrid',year:2022,price:108500,pay:'Bank Transfer',city:'Newark',state:'NJ'},{model:'Macan',year:2021,price:59000,pay:'Financing',city:'Greensboro',state:'NC'},{model:'Taycan Turbo S',year:2025,price:218000,pay:'Wire Transfer',city:'Lincoln',state:'NE'},{model:'Cayenne S',year:2024,price:99950,pay:'Debit Card',city:'Jersey City',state:'NJ'},{model:'911 Carrera GTS',year:2024,price:121750,pay:'Credit Card',city:'Chandler',state:'AZ'},{model:'718 Boxster GTS',year:2023,price:91500,pay:'Lease',city:'Reno',state:'NV'},{model:'Panamera Turbo S',year:2022,price:134000,pay:'Wire Transfer',city:'Buffalo',state:'NY'},{model:'Macan GTS',year:2024,price:96800,pay:'ACH Payment',city:'Durham',state:'NC'},{model:'Taycan 4S',year:2025,price:131600,pay:'Wire Transfer',city:'Laredo',state:'TX'},{model:'Cayenne E-Hybrid',year:2023,price:94300,pay:'Cash',city:'Madison',state:'WI'},{model:'911 Turbo S',year:2025,price:242000,pay:'Crypto Payment',city:'Lubbock',state:'TX'},{model:'718 Cayman S',year:2022,price:82750,pay:'Credit Card',city:'Toledo',state:'OH'},{model:'Macan Electric',year:2026,price:91300,pay:'Wire Transfer',city:'Irvine',state:'CA'},{model:'Panamera',year:2021,price:79900,pay:'Financing',city:'Garland',state:'TX'},{model:'Cayenne Coupe',year:2024,price:111000,pay:'Bank Transfer',city:'Irving',state:'TX'},{model:'911 Targa 4S',year:2023,price:156500,pay:'Cash',city:'Chesapeake',state:'VA'},{model:'Taycan',year:2025,price:119900,pay:'Lease',city:'Scottsdale',state:'AZ'},{model:'Macan T',year:2022,price:73200,pay:'Wire Transfer',city:'Norfolk',state:'VA'},{model:'911 GT3',year:2024,price:224000,pay:'Wire Transfer',city:'Boise',state:'ID'},{model:'911 Carrera',year:2024,price:126900,pay:'Credit Card',city:'Orlando',state:'FL'},{model:'Cayenne',year:2023,price:84500,pay:'Bank Transfer',city:'San Jose',state:'CA'},{model:'Macan S',year:2022,price:69800,pay:'Financing',city:'Tampa',state:'FL'},{model:'Taycan 4S',year:2025,price:132700,pay:'Wire Transfer',city:'Denver',state:'CO'},{model:'Panamera',year:2021,price:81000,pay:'Cash',city:'Austin',state:'TX'},{model:'718 Cayman',year:2023,price:78900,pay:'Debit Card',city:'Seattle',state:'WA'},{model:'911 Turbo S',year:2026,price:249300,pay:'Wire Transfer',city:'Boston',state:'MA'},{model:'Cayenne Coupe',year:2024,price:108750,pay:'Wire Transfer',city:'Phoenix',state:'AZ'},{model:'Macan Electric',year:2026,price:92600,pay:'Financing',city:'Chicago',state:'IL'},{model:'Taycan Turbo',year:2025,price:164000,pay:'ACH Payment',city:'Dallas',state:'TX'},{model:'Panamera 4S',year:2024,price:119000,pay:'Credit Card',city:'San Francisco',state:'CA'},{model:'911 GT3',year:2026,price:232500,pay:'Wire Transfer',city:'Las Vegas',state:'NV'},{model:'Cayenne E-Hybrid',year:2023,price:96800,pay:'Lease',city:'Charlotte',state:'NC'},{model:'Macan T',year:2022,price:74400,pay:'Cash',city:'Mesa',state:'AZ'},{model:'Taycan GTS',year:2025,price:148500,pay:'Crypto Payment',city:'Atlanta',state:'GA'},{model:'718 Boxster',year:2021,price:71900,pay:'Bank Transfer',city:'Long Beach',state:'CA'},{model:'911 Targa 4',year:2024,price:143250,pay:'Financing',city:'Oakland',state:'CA'},{model:'Panamera Turbo',year:2020,price:137500,pay:'Wire Transfer',city:'Tulsa',state:'OK'},{model:'Cayenne Turbo GT',year:2025,price:204800,pay:'Credit Card',city:'Wichita',state:'KS'},{model:'911 Dakar',year:2024,price:271700,pay:'Lease',city:'New Orleans',state:'LA'}];
+
+const FC={'911':'#c0392b','Cayenne':'#c8a84b','Macan':'#9b59b6','Taycan':'#3498db','Panamera':'#e67e22','718':'#7f8c8d'};
+function fc(m){for(const k of Object.keys(FC))if(m.startsWith(k))return FC[k];return'#666';}
+let cM=null,cY=null,cS=null;
+
+function populateFilters(){
+  const fill=(id,arr)=>{const s=document.getElementById(id);[...new Set(arr)].sort().forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);});};
+  fill('fModel',DATA.map(r=>r.model));fill('fYear',DATA.map(r=>r.year));fill('fCity',DATA.map(r=>r.city));fill('fPay',DATA.map(r=>r.pay));
+}
+function getF(){const m=document.getElementById('fModel').value,y=document.getElementById('fYear').value,c=document.getElementById('fCity').value,p=document.getElementById('fPay').value;return DATA.filter(r=>(!m||r.model===m)&&(!y||r.year==y)&&(!c||r.city===c)&&(!p||r.pay===p));}
+function clearF(){['fModel','fYear','fCity','fPay'].forEach(id=>document.getElementById(id).value='');update();}
+
+function update(){
+  const d=getF();
+  document.getElementById('rn').textContent=d.length;
+  const tot=d.reduce((a,r)=>a+r.price,0),avg=d.length?Math.round(tot/d.length):0;
+  const mc={};d.forEach(r=>mc[r.model]=(mc[r.model]||0)+1);
+  const yc={};d.forEach(r=>yc[r.year]=(yc[r.year]||0)+1);
+  const topM=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0];
+  const topY=Object.entries(yc).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('k1').textContent=d.length;
+  document.getElementById('k1s').textContent=new Set(d.map(r=>r.city)).size+' cidade(s)';
+  document.getElementById('k2').textContent=tot>=1e6?'$'+(tot/1e6).toFixed(2)+'M':'$'+tot.toLocaleString();
+  document.getElementById('k2s').textContent='Ticket médio $'+avg.toLocaleString('en-US');
+  document.getElementById('k3').textContent=topM?topM[0]:'—';
+  document.getElementById('k3s').textContent=topM?topM[1]+' venda(s), '+Math.round(topM[1]/d.length*100)+'%':'—';
+  document.getElementById('k4').textContent=topY?topY[0]:'—';
+  document.getElementById('k4s').textContent=topY?topY[1]+' venda(s), '+Math.round(topY[1]/d.length*100)+'%':'—';
+
+  const gc='rgba(255,255,255,.04)',tc='#444';
+  if(cM)cM.destroy();
+  const ms=Object.entries(mc).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  cM=new Chart(document.getElementById('cM'),{type:'bar',data:{labels:ms.map(x=>x[0]),datasets:[{data:ms.map(x=>x[1]),backgroundColor:ms.map(x=>fc(x[0])),borderRadius:2}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{display:false},ticks:{color:'#888',font:{size:10,family:'Barlow Condensed'}}}}}});
+
+  if(cY)cY.destroy();
+  const yl=Object.keys(yc).sort(),yv=yl.map(k=>yc[k]),mx=Math.max(...yv);
+  cY=new Chart(document.getElementById('cY'),{type:'doughnut',data:{labels:yl,datasets:[{data:yv,backgroundColor:yv.map(v=>v===mx?'#c0392b':'#c8a84b'),borderWidth:1,borderColor:'#0f0f0f'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{display:true,position:'right',labels:{color:'#666',font:{size:10,family:'Barlow'},boxWidth:9,padding:6}}}}});
+
+  if(cS)cS.destroy();
+  const sc={},sr={};d.forEach(r=>{sc[r.state]=(sc[r.state]||0)+1;sr[r.state]=(sr[r.state]||0)+r.price;});
+  const ss=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  cS=new Chart(document.getElementById('cS'),{type:'bar',data:{labels:ss.map(x=>x[0]),datasets:[{label:'Vendas',data:ss.map(x=>x[1]),backgroundColor:'#c0392b',yAxisID:'y',borderRadius:2},{label:'Receita',data:ss.map(x=>sr[x[0]]),type:'line',borderColor:'#c8a84b',backgroundColor:'rgba(200,168,75,.07)',yAxisID:'y2',tension:.3,pointRadius:3,pointBackgroundColor:'#c8a84b',fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#666',font:{size:10},boxWidth:9}}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:'#c0392b',font:{size:9}}},y2:{position:'right',grid:{display:false},ticks:{color:'#c8a84b',font:{size:9},callback:v=>'$'+(v/1e6).toFixed(1)+'M'}}}}});
+
+  const pc={};d.forEach(r=>pc[r.pay]=(pc[r.pay]||0)+1);
+  const ps=Object.entries(pc).sort((a,b)=>b[1]-a[1]),pmx=ps[0]?ps[0][1]:1;
+  document.getElementById('payL').innerHTML=ps.map(([k,v])=>`<div class="pi"><span class="pi-l">${k}</span><div class="pi-bg"><div class="pi-f" style="width:${Math.round(v/pmx*100)}%"></div></div><span class="pi-v">${v}</span></div>`).join('');
+
+  const mr={},mcc={};d.forEach(r=>{mr[r.model]=(mr[r.model]||0)+r.price;mcc[r.model]=(mcc[r.model]||0)+1;});
+  const ts=Object.entries(mr).sort((a,b)=>b[1]-a[1]).slice(0,8),tmx=ts[0]?ts[0][1]:1;
+  document.getElementById('modTb').innerHTML=ts.map(([m,rev],i)=>{const cnt=mcc[m],avg2=Math.round(rev/cnt),pct=Math.round(rev/tmx*100),col=fc(m);return`<tr><td><span class="rk">${String(i+1).padStart(2,'0')}</span></td><td><span style="font-size:12px;color:${col}">${m}</span><div class="mbar-bg"><div class="mbar-f" style="width:${pct}%;background:${col}"></div></div></td><td style="color:var(--faint);font-size:11px">${cnt}</td><td style="font-family:'Barlow Condensed';font-size:13px">$${(rev/1e3).toFixed(0)}k</td><td style="font-family:'Barlow Condensed';font-size:12px;color:var(--gold)">$${(avg2/1e3).toFixed(0)}k</td></tr>`;}).join('');
+
+  const el=document.getElementById('ics');
+  if(!d.length){el.innerHTML='<div class="ic"><div class="ic-t">Sem dados</div><div class="ic-b">Ajuste os filtros.</div></div>';return;}
+  const topCity=Object.entries(d.reduce((a,r)=>{a[r.city]=(a[r.city]||0)+1;return a},{})).sort((a,b)=>b[1]-a[1])[0];
+  const topP=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];
+  const topSt=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
+  const avgT=Math.round(tot/d.length);
+  el.innerHTML=`<div class="ic"><div class="ic-t">Modelo com maior tração</div><div class="ic-b"><b>${topM[0]}</b> lidera com ${topM[1]} venda(s) (${Math.round(topM[1]/d.length*100)}% do recorte).</div></div><div class="ic"><div class="ic-t">Cidade com maior concentração</div><div class="ic-b"><b>${topCity[0]}</b> reúne ${topCity[1]} venda(s). Use o mix vencedor como benchmark.</div></div><div class="ic"><div class="ic-t">Preferência de pagamento</div><div class="ic-b"><b>${topP[0]}</b> domina com ${topP[1]} venda(s). Priorize esse fluxo no checkout.</div></div><div class="ic g"><div class="ic-t">Estado líder · Ticket médio</div><div class="ic-b"><b>${topSt[0]}</b> com ${topSt[1]} venda(s). Ticket médio geral <b>$${avgT.toLocaleString('en-US')}</b>.</div></div>`;
+}
+
+populateFilters();update();
+</script>
+</body>
+</html>
